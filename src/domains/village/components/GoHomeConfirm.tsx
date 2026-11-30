@@ -28,13 +28,13 @@ export function GoHomeConfirm({ hasVillage, onGo, onClose }: Props) {
           <p className="text-body text-muted">
             {hasVillage ? (
               <>
-                친구들이 남긴 눈사람과
+                친구들이 남긴 눈사람과{" "}
                 <br />
                 편지를 보러 가요
               </>
             ) : (
               <>
-                아직 마을이 없다면 새로 만들고,
+                아직 마을이 없다면 새로 만들고,{" "}
                 <br />
                 이미 만든 마을이 있다면 로그인해서 찾아보세요.
               </>

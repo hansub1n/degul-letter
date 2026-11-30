@@ -36,7 +36,7 @@ export function SharePopup({ code, onClose }: Props) {
     <PixelDialog title="공유하기" onClose={onClose}>
       <div className="flex flex-col gap-[calc(var(--p)*5)] pt-[calc(var(--p)*2)]">
         <p className="text-body text-muted text-center">
-          링크를 받은 친구가 내 마을에
+          링크를 받은 친구가 내 마을에{" "}
           <br />
           눈사람을 세우고 크리스마스 편지를 남겨요
         </p>

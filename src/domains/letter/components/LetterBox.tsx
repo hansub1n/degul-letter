@@ -101,7 +101,7 @@ export function LetterBox({ recipientName, letters, openLetter, onClose }: Props
           <div className="flex flex-1 flex-col items-center justify-center gap-[calc(var(--p)*3)] text-center">
             <PixelIcon name="envelope" scale={3} />
             <p className="text-caption">
-              아직 편지가 없어요.
+              아직 편지가 없어요.{" "}
               <br />
               친구에게 링크를 보내 보세요!
             </p>

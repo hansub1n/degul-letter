@@ -18,7 +18,7 @@ export function LeaveConfirm({ onKeepWriting, onLeave }: Props) {
     <div className="flex flex-col items-center gap-[calc(var(--p)*4)] px-[calc(var(--p)*2)] pb-[calc(var(--p)*1)] pt-[calc(var(--p)*3)] text-center">
       <MeltingSnowmanArt scale={5} />
       <h2 className="text-title">
-        눈사람이
+        눈사람이{" "}
         <br />
         녹아 버려요
       </h2>

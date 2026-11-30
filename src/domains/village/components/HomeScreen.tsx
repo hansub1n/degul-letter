@@ -202,7 +202,7 @@ export function HomeScreen() {
         >
           <span aria-hidden className="home-snowcap" />
           <p className="shrink-0 text-caption text-center leading-[1.6]">
-            친구들이 내 마을에 눈사람을 세우고
+            친구들이 내 마을에 눈사람을 세우고{" "}
             <br />
             크리스마스에 열어 볼 편지를 남겨요
           </p>
