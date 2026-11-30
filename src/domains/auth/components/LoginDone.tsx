@@ -21,11 +21,14 @@ function safeReturnTo(raw: string | null): string {
  */
 let readOnce: Pending | null = null;
 
-/** 주소 # 을 읽고, 열쇠가 주소창·방문 기록에 남지 않게 바로 지운다 */
+/**
+ * 주소 # 을 읽는다 (화면을 그리는 도중에도 불리므로 읽기만 한다).
+ * 주소창에서 지우는 일은 화면을 그린 뒤 effect가 한다: 그리는 도중 history를 바꾸면 Next 라우터 상태도 같이 바뀌어
+ * React가 "다른 화면을 그리는 중에 라우터를 바꾼다"고 경고한다.
+ */
 function readPending(): Pending {
   if (readOnce) return readOnce;
   const params = new URLSearchParams(window.location.hash.slice(1));
-  window.history.replaceState(null, "", window.location.pathname);
   readOnce = {
     userId: params.get("userId"),
     secret: params.get("secret"),
@@ -88,7 +91,9 @@ export function LoginDone({ home }: Props) {
   });
 
   useEffect(() => {
+    // 열쇠가 주소창·방문 기록에 남지 않게 지운다 (값은 readPending이 이미 읽어 두었다)
     const { returnTo } = readPending();
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);
     if (returnTo === "/") {
       // 첫 화면 컴포넌트를 그대로 둔 채 주소만 /로 바꾼다 (다시 그리면 썰매가 처음부터 다시 뜬다).
       // 화면을 처음 그린 직후에는 Next 라우터가 주소를 원래대로 덮어쓸 수 있어서, 로그인을 마친 뒤에 바꾼다
