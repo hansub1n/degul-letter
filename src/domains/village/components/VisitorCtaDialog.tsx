@@ -25,13 +25,13 @@ export function VisitorCtaDialog({ hasVillage, onGo, onClose }: Props) {
           <p className="text-body text-muted">
             {hasVillage ? (
               <>
-                주인이 크리스마스에 열어 볼 거예요.
+                주인이 크리스마스에 열어 볼 거예요.{" "}
                 <br />
                 내 마을도 보러 갈까요?
               </>
             ) : (
               <>
-                편지를 남겼어요!
+                편지를 남겼어요!{" "}
                 <br />
                 나만의 마을을 만들어 친구들을 초대해 봐요
               </>

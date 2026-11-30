@@ -14,7 +14,7 @@ import { PixelPanel } from "@/shared/components/PixelPanel";
 import { PixelToast } from "@/shared/components/PixelToast";
 import { DEMO_VILLAGE_CODE } from "@/shared/lib/site";
 import { SantaSleighLoader } from "@/shared/components/SantaSleighLoader";
-import { SessionRateLimitError } from "@/shared/lib/session";
+import { peekUserId, SessionRateLimitError } from "@/shared/lib/session";
 import { createVillage, findMyVillage } from "../api";
 import { nicknameProblem } from "../lib/nickname";
 import { tryNativeShare } from "../share";
@@ -25,7 +25,15 @@ import { HomeBackdrop } from "./HomeBackdrop";
 import { SharePopup } from "./SharePopup";
 
 /** 첫 화면: 내 마을이 있으면 들어가기·친구에게 보내기, 없으면 로그인 → 마을 만들기 */
-export function HomeScreen() {
+type Props = {
+  /**
+   * 카카오·구글에서 돌아온 직후(/auth/done)에만 있다. 로그인을 마친 뒤에 내 마을을 찾는다.
+   * 그동안 같은 썰매 로딩이 이어져서, 로그인 창과 마을 찾기 로딩이 따로 뜨지 않는다.
+   */
+  beforeLoad?: () => Promise<string>;
+};
+
+export function HomeScreen({ beforeLoad }: Props = {}) {
   const router = useRouter();
   const [mine, setMine] = useState<Village | null | undefined>(undefined);
   const [name, setName] = useState("");
@@ -48,7 +56,23 @@ export function HomeScreen() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([findMyVillage(), isLoggedIn()])
+    // 처음 온 사람은 세션이 없다: 익명 계정을 새로 만들고 마을을 찾으면(서버 왕복 4번) 로딩이 오래 걸려서,
+    // 세션이 있는지만 먼저 보고 없으면 바로 "마을도 로그인도 없음"으로 로그인 카드를 띄운다.
+    // 세션이 있는 사람(로그인했거나 예전에 익명으로 마을을 만든 사람)만 내 마을을 찾는다.
+    // 방금 카카오·구글로 로그인했으면 계정 ID와 로그인 여부를 이미 안다: 세션을 다시 묻지 않고 마을만 찾는다.
+    // 로그인을 마치지 못했으면 알림만 띄우고, 세션이 없는 상태로 로그인 카드를 보여 준다
+    const justLoggedIn: Promise<string | null> = beforeLoad
+      ? beforeLoad().catch((e: unknown) => {
+          if (alive) setMessage(e instanceof Error ? e.message : "로그인하지 못했어요. 다시 시도해 주세요");
+          return null;
+        })
+      : Promise.resolve(null);
+    justLoggedIn
+      .then(async (loggedInId): Promise<[Village | null, boolean]> => {
+        if (loggedInId) return [await findMyVillage(loggedInId), true];
+        const userId = await peekUserId();
+        return userId === null ? [null, false] : Promise.all([findMyVillage(), isLoggedIn()]);
+      })
       .then(([v, login]) => {
         if (!alive) return;
         setLoggedIn(login);
@@ -67,6 +91,8 @@ export function HomeScreen() {
     return () => {
       alive = false;
     };
+    // 처음 그릴 때 한 번만 찾는다 (beforeLoad는 같은 로그인 약속을 돌려준다)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const create = async () => {
@@ -202,7 +228,7 @@ export function HomeScreen() {
         >
           <span aria-hidden className="home-snowcap" />
           <p className="shrink-0 text-caption text-center leading-[1.6]">
-            친구들이 내 마을에 눈사람을 세우고
+            친구들이 내 마을에 눈사람을 세우고{" "}
             <br />
             크리스마스에 열어 볼 편지를 남겨요
           </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { PixelButton } from "@/shared/components/PixelButton";
+import { PagedTileGrid } from "@/shared/components/PagedTileGrid";
 import { PixelDialog } from "@/shared/components/PixelDialog";
 import { PixelIcon } from "@/shared/components/PixelIcon";
 import { christmasLabel, isLetterOpen } from "../lib/dday";
@@ -10,16 +10,6 @@ import { LetterCard } from "./LetterCard";
 export type LetterSummary = { letterId: string; authorName: string };
 
 const READ_KEY = "degul:read-letters";
-/** 한 면은 3열 2줄. 휴대폰(360 폭 창)에서 3줄+넘김+잠금 덮개가 한 화면에 빡빡해 보여 6통으로 나눈다. */
-/**
- * 한 면에 2칸 × 2줄 = 4통. 3칸 × 2줄(6통)로 두면 칸 폭이 약 90px라 닉네임 8자(약 100px)도 한 줄에 안 들어가서,
- * 이름이 다 보이게 2칸으로 둔다.
- */
-const PAGE_SIZE = 4;
-/** 봉투 칸 높이와, 창 크기를 고정할 상자 높이 (3px 칸 단위). 편지가 없을 때·한 면일 때·여러 면일 때 모두 같은 크기 */
-const TILE_H = 40;
-const BOX_H = TILE_H * 2 + 3 + 20;
-
 /** 이 브라우저에서 읽은 편지 ID (읽은 편지는 이름이 흐려지고 "다시 읽기"가 된다) */
 function loadRead(): Set<string> {
   try {
@@ -55,11 +45,6 @@ export function LetterBox({ recipientName, letters, openLetter, onClose }: Props
   const openable = isLetterOpen();
   const [reading, setReading] = useState<LetterSummary | null>(null);
   const [read, setRead] = useState<Set<string>>(loadRead);
-  const [page, setPage] = useState(0);
-  const pageCount = Math.max(1, Math.ceil(letters.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const pageLetters = letters.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
-  const paged = pageCount > 1;
   if (reading) {
     return (
       <LetterCard
@@ -95,67 +80,38 @@ export function LetterBox({ recipientName, letters, openLetter, onClose }: Props
         </p>
       }
     >
-      {/* 창 크기 고정: 편지가 없어도, 한 면뿐이어도 페이지 넘김이 있을 때와 같은 높이의 상자 안에 그린다 */}
-      <div className="relative flex flex-col" style={{ height: `calc(var(--p) * ${BOX_H})` }}>
-        {letters.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-[calc(var(--p)*3)] text-center">
+      {/* 창 크기 고정: 편지가 없어도, 한 면뿐이어도 페이지 넘김이 있을 때와 같은 높이 (PagedTileGrid) */}
+      <PagedTileGrid
+        items={letters}
+        getKey={(letter) => letter.letterId}
+        renderTile={(letter, i) => (
+          <EnvelopeTile
+            letter={letter}
+            index={i}
+            openable={openable}
+            opened={read.has(letter.letterId)}
+            onOpen={() => setReading(letter)}
+          />
+        )}
+        empty={
+          <>
             <PixelIcon name="envelope" scale={3} />
             <p className="text-caption">
-              아직 편지가 없어요.
+              아직 편지가 없어요.{" "}
               <br />
               친구에게 링크를 보내 보세요!
             </p>
-          </div>
-        ) : (
-          <>
-            <ul
-              className="grid grid-cols-2 content-start gap-[calc(var(--p)*3)]"
-              style={{ gridAutoRows: `calc(var(--p) * ${TILE_H})` }}
-              aria-hidden={!openable || undefined}
-              inert={!openable}
-            >
-              {pageLetters.map((letter, i) => (
-                <EnvelopeTile
-                  key={letter.letterId}
-                  letter={letter}
-                  index={i}
-                  openable={openable}
-                  opened={read.has(letter.letterId)}
-                  onOpen={() => setReading(letter)}
-                />
-              ))}
-            </ul>
-            {/* 페이지 넘김 자리는 한 면뿐이어도 남겨 둔다 (보이지만 않게) */}
-            <div className={`mailbox-pager mt-auto ${paged ? "" : "invisible"}`} aria-hidden={!paged || undefined}>
-              <PixelButton
-                iconOnly
-                size="sm"
-                icon="prev"
-                aria-label="이전 쪽"
-                disabled={!openable || !paged || currentPage <= 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-              />
-              <p className="text-label tabular-nums">
-                {currentPage + 1} / {pageCount}
-              </p>
-              <PixelButton
-                iconOnly
-                size="sm"
-                icon="next"
-                aria-label="다음 쪽"
-                disabled={!openable || !paged || currentPage >= pageCount - 1}
-                onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-              />
-            </div>
-            {!openable && (
-              <div className="mailbox-lock pixel-box absolute inset-0 flex flex-col items-center justify-center gap-[calc(var(--p)*4)]">
-                <PixelIcon name="lock" scale={6} />
-                <p className="text-label">12월 25일에 열려요</p>
-              </div>
-            )}
           </>
-        )}
-      </div>
+        }
+        cover={
+          !openable && (
+            <div className="mailbox-lock pixel-box absolute inset-0 flex flex-col items-center justify-center gap-[calc(var(--p)*4)]">
+              <PixelIcon name="lock" scale={6} />
+              <p className="text-label">12월 25일에 열려요</p>
+            </div>
+          )
+        }
+      />
     </PixelDialog>
   );
 }
@@ -176,26 +132,24 @@ function EnvelopeTile({
 }) {
   const bob = openable && !opened;
   return (
-    <li className="flex">
-      <button
-        type="button"
-        aria-label={`${letter.authorName}의 편지 ${opened ? "다시 읽기" : "열기"}`}
-        disabled={!openable}
-        onClick={onOpen}
-        data-tone="paper"
-        className="envelope-tile pixel-box flex w-full flex-col items-center justify-center gap-[calc(var(--p)*2)]"
-        style={{ padding: "calc(var(--p) * 3) calc(var(--p) * 2)" }}
+    <button
+      type="button"
+      aria-label={`${letter.authorName}의 편지 ${opened ? "다시 읽기" : "열기"}`}
+      disabled={!openable}
+      onClick={onOpen}
+      data-tone="paper"
+      className="envelope-tile pixel-box flex w-full flex-col items-center justify-center gap-[calc(var(--p)*2)]"
+      style={{ padding: "calc(var(--p) * 3) calc(var(--p) * 2)" }}
+    >
+      <span
+        className={`flex ${bob ? "envelope-bob" : ""}`}
+        style={bob ? ({ "--bob-delay": `${-((index * 2) % 3) * 0.4}s` } as CSSProperties) : undefined}
       >
-        <span
-          className={`flex ${bob ? "envelope-bob" : ""}`}
-          style={bob ? ({ "--bob-delay": `${-((index * 2) % 3) * 0.4}s` } as CSSProperties) : undefined}
-        >
-          <PixelIcon name={opened ? "envOpened" : "envSealed"} scale={3} />
-        </span>
-        <span className={`text-label w-full truncate text-center ${opened ? "text-muted" : ""}`}>
-          {letter.authorName}
-        </span>
-      </button>
-    </li>
+        <PixelIcon name={opened ? "envOpened" : "envSealed"} scale={3} />
+      </span>
+      <span className={`text-label w-full truncate text-center ${opened ? "text-muted" : ""}`}>
+        {letter.authorName}
+      </span>
+    </button>
   );
 }

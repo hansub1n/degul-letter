@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <LegalSheet
       title="개인정보 처리방침"
-      updated="2026년 11월 27일부터 적용"
+      updated="2026년 11월 28일부터 적용"
       footer={
         <>
           <Link href="/">처음으로</Link>
@@ -226,8 +226,8 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="14. 개인정보 처리방침의 변경에 관한 사항">
-        <p>① 이 개인정보 처리방침은 2026년 11월 27일부터 적용됩니다.</p>
-        <p>② 이전의 개인정보 처리방침(2026년 11월 18일 ~ 2026년 11월 21일 적용, 2026년 11월 22일 ~ 2026년 11월 26일 적용)은 개인정보보호 담당부서에 요청하시면 확인하실 수 있습니다.</p>
+        <p>① 이 개인정보 처리방침은 2026년 11월 28일부터 적용됩니다.</p>
+        <p>② 이전의 개인정보 처리방침(2026년 11월 18일 ~ 2026년 11월 21일 적용, 2026년 11월 22일 ~ 2026년 11월 27일 적용)은 개인정보보호 담당부서에 요청하시면 확인하실 수 있습니다.</p>
       </LegalSection>
     </LegalSheet>
   );

@@ -31,6 +31,11 @@ type Props = {
   onTry?: () => void;
   /** 처음 온 사람에게 서비스 이름과 한 줄 설명을 먼저 보여 준다 (첫 화면). 없으면 로그인 안내 문구만 둔다 */
   intro?: boolean;
+  /**
+   * 친구 마을에서 열었을 때 그 마을 주인의 닉네임. 있으면 맨 아래에 "지금은 ○○의 마을에 놀러 왔어요"를 둔다.
+   * (처음 온 사람이 친구 마을과 내 마을을 헷갈리지 않게, 로그인하면 내 마을이 따로 생긴다는 걸 알려 준다)
+   */
+  visitingName?: string;
 };
 
 /** 항공우편 테두리 안의 점선 절취선. 도트 칸으로 찍어서 배율과 상관없이 또렷하게 한다. */
@@ -48,7 +53,7 @@ function Perforation() {
  * 내 마을 만들기 초대장: 항공우편 카드 안에서 카카오 또는 구글로 로그인한다.
  * 친구 마을의 초대장 티켓과 첫 화면이 같은 카드를 쓴다. 로그인하면 첫 화면으로 돌아와 닉네임을 입력한다.
  */
-export function InviteLogin({ variant, onClose, onTry, intro = false }: Props) {
+export function InviteLogin({ variant, onClose, onTry, intro = false, visitingName }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 실패·안내 문구는 카드 안에 끼우지 않고(카드가 늘어나 버튼이 밀린다) 아래 알림으로 잠깐 띄운다
@@ -144,12 +149,12 @@ export function InviteLogin({ variant, onClose, onTry, intro = false }: Props) {
                     데굴레터
                   </h1>
                   <p className="text-body font-bold">
-                    친구들이 내 마을에 눈사람을 세우고
+                    친구들이 내 마을에 눈사람을 세우고{" "}
                     <br />
                     크리스마스에 열어 볼 편지를 남겨요
                   </p>
                   <p className="text-body text-muted">
-                    로그인하면 눈사람과 편지가
+                    로그인하면 눈사람과 편지가{" "}
                     <br />
                     녹지 않고 내 마을에 남아요
                   </p>
@@ -157,12 +162,12 @@ export function InviteLogin({ variant, onClose, onTry, intro = false }: Props) {
               ) : (
                 <>
                   <h1 id="invite-login-title" className="text-title pr-[calc(var(--p)*22)]">
-                    내 마을을
+                    내 마을을{" "}
                     <br />
                     지켜 줄 열쇠
                   </h1>
                   <p className="text-body text-muted">
-                    어느 기기에서든 친구들의 눈사람과 편지가
+                    어느 기기에서든 친구들의 눈사람과 편지가{" "}
                     <br />
                     녹지 않고 내 마을에 남아요
                   </p>
@@ -181,6 +186,12 @@ export function InviteLogin({ variant, onClose, onTry, intro = false }: Props) {
                 <PixelButton variant="ghost" size="sm" disabled={busy} onClick={onClose}>
                   나중에 할게요
                 </PixelButton>
+              )}
+              {visitingName && (
+                // 좁은 화면에서는 "○○의 마을에 / 놀러 왔어요"로 바뀌게 뒷부분을 한 덩어리로 묶는다
+                <p className="text-caption text-center break-keep">
+                  지금은 {visitingName}의 마을에 <span className="whitespace-nowrap">놀러 왔어요</span>
+                </p>
               )}
             </div>
           </PixelPanel>

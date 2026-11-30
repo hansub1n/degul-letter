@@ -444,6 +444,21 @@ const ICONS = {
     // 아래 빈 줄: 12칸 격자에서 한 칸 위로 올려 편지·망치 버튼과 아래 여백을 맞춘다
     "............",
   ],
+  // 눈사람 (숨긴 눈사람 목록 칸): 흰 눈 + 남색 외곽, 숯 눈, 빨간 코, 오른쪽 아래 그늘
+  snowman: [
+    "...oooooo...",
+    "..owwwwwwo..",
+    "..owowwowo..",
+    "..owwwrwwo..",
+    "...oooooo...",
+    ".oowwwwwwoo.",
+    "owwwwowwwwso",
+    "owwwwwwwwwso",
+    "owwwwowwwsso",
+    ".owwwwwwsso.",
+    "..oooooooo..",
+    "............",
+  ],
   // 페이지 넘기기 화살표
   prev: [
     "....oo",

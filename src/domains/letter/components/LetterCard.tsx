@@ -93,7 +93,7 @@ export function LetterCard({ letterId, authorName, recipientName, onOpen, onClos
           {!openable ? (
             <>
               <p className="text-body">
-                봉인되어 있어요.
+                봉인되어 있어요.{" "}
                 <br />
                 12월 25일에 열 수 있어요.
               </p>
