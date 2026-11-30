@@ -14,7 +14,7 @@ import { PixelPanel } from "@/shared/components/PixelPanel";
 import { PixelToast } from "@/shared/components/PixelToast";
 import { DEMO_VILLAGE_CODE } from "@/shared/lib/site";
 import { SantaSleighLoader } from "@/shared/components/SantaSleighLoader";
-import { SessionRateLimitError } from "@/shared/lib/session";
+import { peekUserId, SessionRateLimitError } from "@/shared/lib/session";
 import { createVillage, findMyVillage } from "../api";
 import { nicknameProblem } from "../lib/nickname";
 import { tryNativeShare } from "../share";
@@ -48,7 +48,13 @@ export function HomeScreen() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([findMyVillage(), isLoggedIn()])
+    // 처음 온 사람은 세션이 없다: 익명 계정을 새로 만들고 마을을 찾으면(서버 왕복 4번) 로딩이 오래 걸려서,
+    // 세션이 있는지만 먼저 보고 없으면 바로 "마을도 로그인도 없음"으로 로그인 카드를 띄운다.
+    // 세션이 있는 사람(로그인했거나 예전에 익명으로 마을을 만든 사람)만 내 마을을 찾는다.
+    peekUserId()
+      .then((userId): Promise<[Village | null, boolean]> =>
+        userId === null ? Promise.resolve([null, false]) : Promise.all([findMyVillage(), isLoggedIn()]),
+      )
       .then(([v, login]) => {
         if (!alive) return;
         setLoggedIn(login);
