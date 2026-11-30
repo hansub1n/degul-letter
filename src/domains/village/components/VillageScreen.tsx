@@ -626,7 +626,11 @@ export function VillageScreen() {
           friends={visitedFriends}
           onVisit={(friend) => {
             setVisitedOpen(false);
-            goOrConfirm(`/v/${friend.code}`);
+            // 이 창이 열려 있는 동안은 창 잠금이 걸려 있어 goOrConfirm(잠기면 무시)을 쓰면 이동하지 않는다.
+            // 창 안의 버튼이니 잠금 확인 없이 바로 떠난다 (편지를 안 넣은 눈사람이 있으면 먼저 묻는다)
+            const to = `/v/${friend.code}`;
+            if (hasUnsaved()) setLeaveTo(to);
+            else leaveNow(to);
           }}
           onClose={() => setVisitedOpen(false)}
         />
