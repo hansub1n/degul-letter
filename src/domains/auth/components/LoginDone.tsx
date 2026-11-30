@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PixelButton } from "@/shared/components/PixelButton";
 import { PixelDialog } from "@/shared/components/PixelDialog";
 import { SantaSleighLoader } from "@/shared/components/SantaSleighLoader";
@@ -35,6 +35,8 @@ function readPending(): Pending {
   return readOnce;
 }
 
+const noSubscribe = () => () => {};
+
 type Props = {
   /**
    * 첫 화면(/)으로 돌아가는 로그인이면 이 화면 대신 첫 화면을 바로 그린다.
@@ -48,11 +50,20 @@ type Props = {
  * 카카오·구글에서 돌아온 뒤의 화면. 주소 # 뒤의 일회용 열쇠로 세션을 만든다.
  * - 첫 화면으로 돌아가면: 첫 화면을 그대로 그리고 로그인을 마친다 (주소는 /로 바꾼다)
  * - 다른 곳(친구 마을)으로 돌아가면: 썰매 로딩을 띄우고 로그인을 마친 뒤 그곳으로 간다
- * 브라우저에서만 그린다 (주소 #은 서버가 모른다).
+ * 서버는 주소 #을 모르므로 일단 첫 화면으로 그려 보내고(빈 화면 없이 썰매가 바로 보이게),
+ * 브라우저에서 #을 읽은 뒤 친구 마을로 돌아가는 로그인이면 썰매 로딩 화면으로 바꾼다.
  */
 export function LoginDone({ home }: Props) {
   const router = useRouter();
-  const [pending] = useState(readPending);
+  /**
+   * 친구 마을 등 첫 화면이 아닌 곳으로 돌아가는 로그인인지.
+   * 서버는 주소 #을 모르니 false(첫 화면)로 그리고, 브라우저에서 #을 읽어 다르면 그 자리에서 다시 그린다
+   */
+  const away = useSyncExternalStore(
+    noSubscribe,
+    () => readPending().returnTo !== "/",
+    () => false,
+  );
   const [error, setError] = useState<string | null>(null);
   // 열쇠는 한 번만 쓸 수 있다. 개발 모드(StrictMode)가 effect를 두 번 돌려도 처음 만든 약속을 다시 돌려준다.
   // 로그인한 계정 ID를 돌려줘서, 첫 화면이 세션을 다시 묻지 않고 바로 내 마을을 찾게 한다
@@ -60,6 +71,8 @@ export function LoginDone({ home }: Props) {
     let finishing: Promise<string> | null = null;
     return () => {
       finishing ??= (async () => {
+        // 첫 화면의 effect가 먼저 부를 수 있어서, 처음 부를 때 주소 #을 읽는다 (브라우저에서만 불린다)
+        const pending = readPending();
         const { userId, secret } = pending;
         if (!userId || !secret) throw new Error(pending.error ?? "로그인하지 못했어요");
         try {
@@ -74,10 +87,9 @@ export function LoginDone({ home }: Props) {
     };
   });
 
-  const goesHome = pending.returnTo === "/";
-
   useEffect(() => {
-    if (goesHome) {
+    const { returnTo } = readPending();
+    if (returnTo === "/") {
       // 첫 화면 컴포넌트를 그대로 둔 채 주소만 /로 바꾼다 (다시 그리면 썰매가 처음부터 다시 뜬다).
       // 화면을 처음 그린 직후에는 Next 라우터가 주소를 원래대로 덮어쓸 수 있어서, 로그인을 마친 뒤에 바꾼다
       void finishLogin()
@@ -86,13 +98,13 @@ export function LoginDone({ home }: Props) {
       return;
     }
     finishLogin()
-      .then(() => router.replace(pending.returnTo))
+      .then(() => router.replace(returnTo))
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "로그인하지 못했어요"));
     // 마운트할 때 한 번만 로그인을 마친다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (goesHome) return <>{home(finishLogin)}</>;
+  if (!away) return <>{home(finishLogin)}</>;
 
   return (
     <main className="fixed inset-0 flex items-center justify-center bg-ground px-4">
