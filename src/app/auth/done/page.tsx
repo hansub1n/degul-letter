@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginDone } from "@/domains/auth";
+import { LoginDoneScreen } from "./LoginDoneScreen";
 
 export const metadata: Metadata = {
   title: "로그인 중 · 데굴레터",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginDonePage() {
-  return <LoginDone />;
+  return <LoginDoneScreen />;
 }

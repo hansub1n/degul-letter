@@ -1,55 +1,114 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PixelButton } from "@/shared/components/PixelButton";
 import { PixelDialog } from "@/shared/components/PixelDialog";
+import { SantaSleighLoader } from "@/shared/components/SantaSleighLoader";
 import { completeLogin } from "../api";
 
+/** 주소 # 뒤에 담겨 온 일회용 열쇠와 돌아갈 곳 */
+type Pending = { userId: string | null; secret: string | null; returnTo: string; error: string | null };
+
+/** 우리 사이트 안 경로만 돌아갈 곳으로 받는다 (//로 시작하면 다른 사이트) */
+function safeReturnTo(raw: string | null): string {
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+}
+
 /**
- * 카카오에서 돌아온 뒤 잠깐 보이는 화면.
- * 주소 # 뒤의 일회용 열쇠로 세션을 만들고, 로그인 전에 있던 화면으로 돌아간다.
+ * 처음 읽은 값. 개발 모드(StrictMode)는 화면 준비 코드를 두 번 돌리는데, 첫 번째에 주소 #을 지우므로
+ * 두 번째에 다시 읽으면 열쇠가 비어 있다. 카카오·구글에서 돌아오면 페이지가 새로 열리므로 한 번 읽은 값을 그대로 쓴다.
  */
-export function LoginDone() {
+let readOnce: Pending | null = null;
+
+/** 주소 # 을 읽고, 열쇠가 주소창·방문 기록에 남지 않게 바로 지운다 */
+function readPending(): Pending {
+  if (readOnce) return readOnce;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  window.history.replaceState(null, "", window.location.pathname);
+  readOnce = {
+    userId: params.get("userId"),
+    secret: params.get("secret"),
+    returnTo: safeReturnTo(params.get("returnTo")),
+    error: params.get("error"),
+  };
+  return readOnce;
+}
+
+type Props = {
+  /**
+   * 첫 화면(/)으로 돌아가는 로그인이면 이 화면 대신 첫 화면을 바로 그린다.
+   * finishLogin을 첫 화면에 넘기면, 첫 화면의 썰매 로딩 하나가 "로그인 확인 → 내 마을 찾기"를 이어서 맡는다
+   * (로그인 창 → 첫 화면 썰매가 따로 뜨지 않게).
+   */
+  home: (finishLogin: () => Promise<void>) => ReactNode;
+};
+
+/**
+ * 카카오·구글에서 돌아온 뒤의 화면. 주소 # 뒤의 일회용 열쇠로 세션을 만든다.
+ * - 첫 화면으로 돌아가면: 첫 화면을 그대로 그리고 로그인을 마친다 (주소는 /로 바꾼다)
+ * - 다른 곳(친구 마을)으로 돌아가면: 썰매 로딩을 띄우고 로그인을 마친 뒤 그곳으로 간다
+ * 브라우저에서만 그린다 (주소 #은 서버가 모른다).
+ */
+export function LoginDone({ home }: Props) {
   const router = useRouter();
+  const [pending] = useState(readPending);
   const [error, setError] = useState<string | null>(null);
-  // 개발 모드(StrictMode)는 effect를 두 번 돌린다. 두 번째는 이미 지운 주소를 읽어 "실패"로 보이므로 한 번만 돈다
-  const started = useRef(false);
+  // 열쇠는 한 번만 쓸 수 있다. 개발 모드(StrictMode)가 effect를 두 번 돌려도 처음 만든 약속을 다시 돌려준다
+  const [finishLogin] = useState(() => {
+    let finishing: Promise<void> | null = null;
+    return () => {
+      finishing ??= (async () => {
+        if (!pending.userId || !pending.secret) throw new Error(pending.error ?? "로그인하지 못했어요");
+        try {
+          await completeLogin(pending.userId, pending.secret);
+        } catch (e) {
+          console.error(e);
+          throw new Error("로그인하지 못했어요. 다시 시도해 주세요");
+        }
+      })();
+      return finishing;
+    };
+  });
+
+  const goesHome = pending.returnTo === "/";
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    // 열쇠가 주소창·방문 기록에 남지 않게 바로 지운다
-    window.history.replaceState(null, "", window.location.pathname);
-    const userId = params.get("userId");
-    const secret = params.get("secret");
-    const returnTo = params.get("returnTo") ?? "/";
-    (async () => {
-      if (!userId || !secret) throw new Error(params.get("error") ?? "로그인하지 못했어요");
-      try {
-        await completeLogin(userId, secret);
-      } catch (e) {
-        console.error(e);
-        throw new Error("로그인하지 못했어요. 다시 시도해 주세요");
-      }
-      router.replace(returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/");
-    })().catch((e: unknown) => setError(e instanceof Error ? e.message : "로그인하지 못했어요"));
-  }, [router]);
+    if (goesHome) {
+      // 첫 화면 컴포넌트를 그대로 둔 채 주소만 /로 바꾼다 (다시 그리면 썰매가 처음부터 다시 뜬다).
+      // 화면을 처음 그린 직후에는 Next 라우터가 주소를 원래대로 덮어쓸 수 있어서, 로그인을 마친 뒤에 바꾼다
+      void finishLogin()
+        .catch(() => undefined)
+        .finally(() => window.history.replaceState(null, "", "/"));
+      return;
+    }
+    finishLogin()
+      .then(() => router.replace(pending.returnTo))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "로그인하지 못했어요"));
+    // 마운트할 때 한 번만 로그인을 마친다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (goesHome) return <>{home(finishLogin)}</>;
 
   return (
-    <main className="fixed inset-0 bg-ground">
-      {/* 다른 확인 창과 같은 공용 창(크기·여백·베일). 로그인 중에는 닫을 수 없다 */}
-      <PixelDialog title={error ? "로그인하지 못했어요" : "로그인하는 중"} hideHeader closeOnVeil={false} onClose={() => error && router.replace("/")}>
-        <div className="flex flex-col items-center gap-[calc(var(--p)*4)] px-[calc(var(--p)*2)] pb-[calc(var(--p)*1)] pt-[calc(var(--p)*3)] text-center break-keep">
-          <p className="text-body">{error ?? "로그인하는 중…"}</p>
-          {error && (
+    <main className="fixed inset-0 flex items-center justify-center bg-ground px-4">
+      {error ? (
+        // 다른 확인 창과 같은 공용 창(크기·여백·베일)
+        <PixelDialog title="로그인하지 못했어요" hideHeader closeOnVeil={false} onClose={() => router.replace("/")}>
+          <div className="flex flex-col items-center gap-[calc(var(--p)*4)] px-[calc(var(--p)*2)] pb-[calc(var(--p)*1)] pt-[calc(var(--p)*3)] text-center break-keep">
+            <p className="text-body">{error}</p>
             <PixelButton variant="primary" className="w-full" onClick={() => router.replace("/")}>
               처음으로
             </PixelButton>
-          )}
+          </div>
+        </PixelDialog>
+      ) : (
+        <div className="w-full max-w-[360px]">
+          {/* 끝나면 바로 다음 화면으로 넘어가므로 썰매가 빠져나가는 동작은 기다리지 않는다 */}
+          <SantaSleighLoader loading label="산타가 로그인을 확인하고 있어요" />
         </div>
-      </PixelDialog>
+      )}
     </main>
   );
 }
