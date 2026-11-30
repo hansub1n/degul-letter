@@ -81,6 +81,25 @@ export async function createVillage(name: string): Promise<Village> {
   return { id: data.id, name: data.name, code: data.code, ownerId: data.ownerId };
 }
 
+/**
+ * 여러 사람의 마을을 한 번에 찾는다 (다녀간 친구 목록). 마을은 누구나 읽을 수 있어서 세션 없이 한다.
+ * Appwrite는 한 번에 값 100개까지 비교할 수 있어서 100명씩 나눠 묻는다. 마을이 없는 사람은 결과에 없다.
+ */
+export async function findVillagesByOwners(ownerIds: readonly string[]): Promise<Village[]> {
+  const { tables, databaseId } = getAppwrite();
+  const out: Village[] = [];
+  for (let i = 0; i < ownerIds.length; i += 100) {
+    const chunk = ownerIds.slice(i, i + 100);
+    const { rows } = await tables.listRows<VillageRow>({
+      databaseId,
+      tableId: TABLES.villages,
+      queries: [Query.equal("ownerId", chunk), Query.limit(100)],
+    });
+    out.push(...rows.map(toVillage));
+  }
+  return out;
+}
+
 /** 마을 읽기는 누구나 읽기라 세션 없이 한다 */
 export async function getVillageByCode(code: string): Promise<Village | null> {
   const { tables, databaseId } = getAppwrite();
