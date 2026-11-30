@@ -144,12 +144,12 @@ export function InviteLogin({ variant, onClose, onTry, intro = false }: Props) {
                     데굴레터
                   </h1>
                   <p className="text-body font-bold">
-                    친구들이 내 마을에 눈사람을 세우고
+                    친구들이 내 마을에 눈사람을 세우고{" "}
                     <br />
                     크리스마스에 열어 볼 편지를 남겨요
                   </p>
                   <p className="text-body text-muted">
-                    로그인하면 눈사람과 편지가
+                    로그인하면 눈사람과 편지가{" "}
                     <br />
                     녹지 않고 내 마을에 남아요
                   </p>
@@ -157,12 +157,12 @@ export function InviteLogin({ variant, onClose, onTry, intro = false }: Props) {
               ) : (
                 <>
                   <h1 id="invite-login-title" className="text-title pr-[calc(var(--p)*22)]">
-                    내 마을을
+                    내 마을을{" "}
                     <br />
                     지켜 줄 열쇠
                   </h1>
                   <p className="text-body text-muted">
-                    어느 기기에서든 친구들의 눈사람과 편지가
+                    어느 기기에서든 친구들의 눈사람과 편지가{" "}
                     <br />
                     녹지 않고 내 마을에 남아요
                   </p>

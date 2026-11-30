@@ -24,7 +24,7 @@ export function LogoutConfirm({ onClose }: Props) {
         <div className="flex flex-col items-center gap-[calc(var(--p)*4)] px-[calc(var(--p)*2)] pb-[calc(var(--p)*1)] pt-[calc(var(--p)*3)] text-center">
           <PixelIcon name="houseDoor" scale={5} />
           <p className="text-body text-muted">
-            나가 있는 동안에도
+            나가 있는 동안에도{" "}
             <br />
             편지는 우체통에 쌓여요
           </p>
