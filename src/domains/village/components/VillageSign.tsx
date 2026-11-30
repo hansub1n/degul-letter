@@ -73,6 +73,11 @@ export function VillageSign({ name, subtitle }: Props) {
   const firstInfo = useRef<DOMRect | null>(null);
   const timers = useRef<number[]>([]);
   const anims = useRef<Animation[]>([]);
+  /**
+   * 가운데 큰 표지판의 글자 크기. 한 줄 36px로 먼저 그려 보고, 화면 폭을 넘으면 24px로 줄인다
+   * (갈무리체는 12의 배수에서 또렷하다). 24px로도 넘치면 띄어쓰기 자리에서만 줄을 바꾼다 ("○○의 / 마을").
+   */
+  const [nameSize, setNameSize] = useState<"display" | "title">("display");
   /** moving 레이아웃으로 바꾼 뒤, 이 진행도에서 멈추거나 재생한다 */
   const seekTo = useRef<number | null>(null);
 
@@ -204,6 +209,27 @@ export function VillageSign({ name, subtitle }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 큰 표지판이 화면 폭을 넘는지 재서, 넘으면 한 단계 작은 글자로 바꾼다 (FLIP 시작 위치를 재기 전에 정한다).
+  // 갈무리체를 다 불러오기 전에는 대체 글꼴이라 폭이 좁게 재지므로, 글꼴을 불러온 뒤와 화면 크기가 바뀔 때도 다시 잰다.
+  useLayoutEffect(() => {
+    if (phase !== "intro" || nameSize !== "display") return;
+    const check = () => {
+      const root = rootRef.current;
+      const panel = panelRef.current;
+      if (root && panel && panel.offsetWidth > root.clientWidth) setNameSize("title");
+    };
+    check();
+    let alive = true;
+    void document.fonts?.ready.then(() => {
+      if (alive) check();
+    });
+    window.addEventListener("resize", check);
+    return () => {
+      alive = false;
+      window.removeEventListener("resize", check);
+    };
+  }, [phase, name, nameSize]);
+
   useLayoutEffect(() => {
     if (phase === "done" && skipIntro.current) return;
     if (phase === "done" && reducedRef.current) {
@@ -288,7 +314,17 @@ export function VillageSign({ name, subtitle }: Props) {
             pad={0}
             style={{ padding: large ? "calc(var(--p) * 2) calc(var(--p) * 6)" : "calc(var(--p) * 2) calc(var(--p) * 3)" }}
           >
-            <p className={`${large ? "text-display" : "text-label"} text-outline-ink ${large ? "" : "truncate"}`}>{name}</p>
+            <p
+              className={`text-outline-ink ${
+                !large
+                  ? "text-label truncate"
+                  : nameSize === "display"
+                    ? "text-display whitespace-nowrap"
+                    : "text-title break-keep text-center"
+              }`}
+            >
+              {name}
+            </p>
           </PixelPanel>
         </div>
         <div ref={badgeRef} className="village-sign-badge will-change-transform">
