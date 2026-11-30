@@ -50,8 +50,9 @@ const toSnowman = (r: SnowmanRow): SavedSnowman => {
 const snowmanPermissions = (userId: string) => [Permission.read(Role.any()), Permission.delete(Role.user(userId))];
 
 /** 내 마을 조회는 내 계정이 필요해서 세션을 만든 뒤 한다 */
-export async function findMyVillage(): Promise<Village | null> {
-  const userId = await ensureUserId();
+/** userId를 알면(방금 로그인해서) 넘긴다. 없으면 지금 세션에서 찾는다 (세션 조회 한 번을 아낀다) */
+export async function findMyVillage(knownUserId?: string): Promise<Village | null> {
+  const userId = knownUserId ?? (await ensureUserId());
   const { tables, databaseId } = getAppwrite();
   const { rows } = await tables.listRows<VillageRow>({
     databaseId,

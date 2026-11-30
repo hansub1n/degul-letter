@@ -41,7 +41,7 @@ type Props = {
    * finishLogin을 첫 화면에 넘기면, 첫 화면의 썰매 로딩 하나가 "로그인 확인 → 내 마을 찾기"를 이어서 맡는다
    * (로그인 창 → 첫 화면 썰매가 따로 뜨지 않게).
    */
-  home: (finishLogin: () => Promise<void>) => ReactNode;
+  home: (finishLogin: () => Promise<string>) => ReactNode;
 };
 
 /**
@@ -54,18 +54,21 @@ export function LoginDone({ home }: Props) {
   const router = useRouter();
   const [pending] = useState(readPending);
   const [error, setError] = useState<string | null>(null);
-  // 열쇠는 한 번만 쓸 수 있다. 개발 모드(StrictMode)가 effect를 두 번 돌려도 처음 만든 약속을 다시 돌려준다
+  // 열쇠는 한 번만 쓸 수 있다. 개발 모드(StrictMode)가 effect를 두 번 돌려도 처음 만든 약속을 다시 돌려준다.
+  // 로그인한 계정 ID를 돌려줘서, 첫 화면이 세션을 다시 묻지 않고 바로 내 마을을 찾게 한다
   const [finishLogin] = useState(() => {
-    let finishing: Promise<void> | null = null;
+    let finishing: Promise<string> | null = null;
     return () => {
       finishing ??= (async () => {
-        if (!pending.userId || !pending.secret) throw new Error(pending.error ?? "로그인하지 못했어요");
+        const { userId, secret } = pending;
+        if (!userId || !secret) throw new Error(pending.error ?? "로그인하지 못했어요");
         try {
-          await completeLogin(pending.userId, pending.secret);
+          await completeLogin(userId, secret);
         } catch (e) {
           console.error(e);
           throw new Error("로그인하지 못했어요. 다시 시도해 주세요");
         }
+        return userId;
       })();
       return finishing;
     };
