@@ -653,6 +653,13 @@ input.pixel-field {
   cursor: default;
 }
 
+/* 숨긴 눈사람 칸: 눈밭 하늘색 면이라 하얀 눈사람이 도드라진다 */
+.snowfield-tile {
+  --box-fill: var(--snow-shade);
+  --box-light: var(--snow);
+  --box-shade: var(--snow-edge);
+}
+
 /* 12/25 전 우체통 잠금 덮개: 꺼진 버튼처럼 그림자 없는 회색 면. 반투명이라 아래 봉투와 이름이 흐리게 비친다.
    타일 그림자(아래 2칸)까지 덮도록 아래로 2칸 더 내린다 */
 .mailbox-lock {

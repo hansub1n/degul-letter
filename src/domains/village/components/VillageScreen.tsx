@@ -23,7 +23,15 @@ import { isModalLocked } from "@/shared/lib/modalLock";
 import { describeError, reportClientError } from "@/shared/lib/clientError";
 import { ensureUserId, forgetUserId, peekUserId, SessionRateLimitError } from "@/shared/lib/session";
 import { tryNativeShare } from "../share";
-import { deleteSnowman, findMyVillage, getVillageByCode, listSnowmen, saveSnowman, setSnowmanHidden } from "../api";
+import {
+  deleteSnowman,
+  findMyVillage,
+  findVillagesByOwners,
+  getVillageByCode,
+  listSnowmen,
+  saveSnowman,
+  setSnowmanHidden,
+} from "../api";
 import type { StoryCardSnowman } from "../lib/storyCard";
 import type { SavedSnowman, SnowmanDraft, Village } from "../types";
 import { ErrorScreen } from "./ErrorScreen";
@@ -36,6 +44,7 @@ import { SharePopup } from "./SharePopup";
 import { StoryShareDialog } from "./StoryShareDialog";
 import { VillageMenu, type VillageMenuItem } from "./VillageMenu";
 import { VillageSign } from "./VillageSign";
+import { VisitedFriends } from "./VisitedFriends";
 import { VisitorCtaDialog } from "./VisitorCtaDialog";
 
 /** "완성!" 축하가 끝나고 편지 창이 뜨기 전 한 박자 쉬는 시간 (바로 뜨면 뚝 끊기는 느낌이 든다) */
@@ -106,6 +115,9 @@ export function VillageScreen() {
   const letterCount = visibleLetters.length;
   const [mailboxOpen, setMailboxOpen] = useState(false);
   const [hiddenListOpen, setHiddenListOpen] = useState(false);
+  /** 다녀간 친구들의 마을 (주인만, 불러오기 전에는 null) */
+  const [visitedFriends, setVisitedFriends] = useState<Village[] | null>(null);
+  const [visitedOpen, setVisitedOpen] = useState(false);
   const [openingLetter, setOpeningLetter] = useState<{ authorName: string; savedId: string } | null>(null);
 
   useEffect(() => {
@@ -133,6 +145,8 @@ export function VillageScreen() {
       setHiddenIds(new Set());
       setMailboxOpen(false);
       setHiddenListOpen(false);
+      setVisitedFriends(null);
+      setVisitedOpen(false);
       setOpeningLetter(null);
       try {
         // 마을·눈사람 읽기는 누구나 읽기라 세션 없이 한다. 익명 세션은 쓰기가 필요한 순간에 만든다.
@@ -163,6 +177,25 @@ export function VillageScreen() {
           saved.flatMap((s) => (s.letterId ? [{ snowmanId: s.id, letterId: s.letterId, authorName: s.authorName }] : [])),
         );
         setLoaded({ village, saved, myId, myVillage, loggedIn });
+        // 주인이면 다녀간 친구들의 마을을 뒤에서 불러온다 (마을 화면이 뜨는 걸 기다리게 하지 않는다).
+        // 최근에 세운 눈사람의 친구가 먼저 오게 하고, 주인 자신과 숨긴 눈사람을 세운 사람은 뺀다
+        if (myId !== null && village.ownerId === myId) {
+          const authors: string[] = [];
+          for (const s of [...saved].reverse()) {
+            if (s.hidden || s.authorId === myId || authors.includes(s.authorId)) continue;
+            authors.push(s.authorId);
+          }
+          findVillagesByOwners(authors)
+            .then((villages) => {
+              if (!alive) return;
+              const byOwner = new Map(villages.map((v) => [v.ownerId, v]));
+              setVisitedFriends(authors.flatMap((id) => byOwner.get(id) ?? []));
+            })
+            .catch((err) => {
+              console.error(err);
+              if (alive) setVisitedFriends([]);
+            });
+        }
       } catch (e) {
         console.error(e);
         reportClientError("load-village", describeError(e), { code });
@@ -362,7 +395,7 @@ export function VillageScreen() {
 
   /**
    * 오른쪽 위 수첩 메뉴 항목.
-   * - 주인: 숨긴 눈사람(개수), 로그아웃(로그인한 주인만. 익명 주인은 로그아웃하면 마을을 잃는다)
+   * - 주인: 숨긴 눈사람(개수), 다녀간 친구(마을이 있는 친구 수), 로그아웃(로그인한 주인만. 익명 주인은 로그아웃하면 마을을 잃는다)
    * - 로그인한 방문자: 내 마을 가기(없으면 내 마을 만들기), 로그아웃
    * - 로그인 안 한 방문자: 메뉴 없음 (초대장 티켓만)
    */
@@ -382,6 +415,16 @@ export function VillageScreen() {
             onSelect: () => {
               if (isModalLocked()) return;
               setHiddenListOpen(true);
+            },
+          },
+          {
+            // 아이콘은 임시 (다녀간 친구 아이콘을 정하면 바꾼다)
+            icon: "cottage",
+            label: "다녀간 친구",
+            count: visitedFriends?.length ?? 0,
+            onSelect: () => {
+              if (isModalLocked()) return;
+              setVisitedOpen(true);
             },
           },
         ] satisfies VillageMenuItem[])
@@ -576,6 +619,16 @@ export function VillageScreen() {
           letters={visibleLetters}
           openLetter={(letterId) => openLetter(village.id, letterId)}
           onClose={() => setMailboxOpen(false)}
+        />
+      )}
+      {visitedOpen && (
+        <VisitedFriends
+          friends={visitedFriends}
+          onVisit={(friend) => {
+            setVisitedOpen(false);
+            goOrConfirm(`/v/${friend.code}`);
+          }}
+          onClose={() => setVisitedOpen(false)}
         />
       )}
       {hiddenListOpen && (
