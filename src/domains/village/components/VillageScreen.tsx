@@ -618,7 +618,8 @@ export function VillageScreen() {
           onCancel={() => setPending(null)}
         />
       )}
-      {inviteOpen && <InviteLogin variant="overlay" onClose={() => setInviteOpen(false)} />}
+      {/* 친구 마을의 초대장: 첫 화면과 같은 서비스 소개 카드 + 지금 누구 마을에 와 있는지 */}
+      {inviteOpen && <InviteLogin variant="overlay" intro visitingName={village.name} onClose={() => setInviteOpen(false)} />}
       {/* 저장 직후: 편지 봉투가 날아가는 연출이 끝난 뒤 띄운다. 닫아도 오른쪽 위 초대장 티켓은 그대로다 */}
       {/* 스토리 카드가 떠 있으면 닫을 때까지 기다린다 (스토리 카드 → 나도 마을 만들기 순서) */}
       {ctaOpen && !story && !flight && !pending && !inviteOpen && !isOwner && (
@@ -634,7 +635,7 @@ export function VillageScreen() {
             onClose={closeCta}
           />
         ) : (
-          <InviteLogin variant="overlay" onClose={closeCta} />
+          <InviteLogin variant="overlay" intro visitingName={village.name} onClose={closeCta} />
         )
       )}
       {flight && (
