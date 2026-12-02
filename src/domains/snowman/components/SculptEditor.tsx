@@ -170,28 +170,38 @@ export function SculptEditor({ initial, toCell, onChange, onDone, onCancel }: Pr
         />
       </div>
 
-      <div style={{ bottom: "calc(var(--p) * 6 + env(safe-area-inset-bottom, 0px))" }} className="pointer-events-none absolute inset-x-[calc(var(--p)*4)] flex justify-center gap-[calc(var(--p)*4)]">
-        {TOOLS.map((t) => (
+      {/*
+        아래 도구 줄: 조각 도구 4개 묶음과 붓 크기·되돌리기·다시실행 묶음.
+        한 줄에 다 들어가면 한 줄로(375px 이상), 좁으면(320px 등) 묶음째 두 줄로 내려가 버튼이 화면 밖으로 잘리지 않는다
+      */}
+      <div
+        style={{ bottom: "calc(var(--p) * 6 + env(safe-area-inset-bottom, 0px))" }}
+        className="pointer-events-none absolute inset-x-[calc(var(--p)*4)] flex flex-wrap items-end justify-center gap-x-[calc(var(--p)*4)] gap-y-[calc(var(--p)*4)]"
+      >
+        <div className="flex gap-[calc(var(--p)*2)]">
+          {TOOLS.map((t) => (
+            <PixelButton
+              iconOnly
+              key={t.id}
+              icon={t.icon}
+              aria-label={t.label}
+              active={tool === t.id}
+              className="pointer-events-auto"
+              onClick={() => setTool(t.id)}
+            />
+          ))}
+        </div>
+        <div className="flex gap-[calc(var(--p)*2)]">
           <PixelButton
             iconOnly
-            key={t.id}
-            icon={t.icon}
-            aria-label={t.label}
-            active={tool === t.id}
+            icon={size === 1 ? "brushSmall" : "brushLarge"}
+            aria-label={size === 1 ? "붓 크기: 작게" : "붓 크기: 크게"}
             className="pointer-events-auto"
-            onClick={() => setTool(t.id)}
+            onClick={() => setSize(size === 1 ? 3 : 1)}
           />
-        ))}
-        <span aria-hidden className="w-[calc(var(--p)*2)]" />
-        <PixelButton
-          iconOnly
-          icon={size === 1 ? "brushSmall" : "brushLarge"}
-          aria-label={size === 1 ? "붓 크기: 작게" : "붓 크기: 크게"}
-          className="pointer-events-auto"
-          onClick={() => setSize(size === 1 ? 3 : 1)}
-        />
-        <PixelButton iconOnly icon="undo" aria-label="되돌리기" className="pointer-events-auto" onClick={undo} disabled={!canUndo} />
-        <PixelButton iconOnly icon="redo" aria-label="다시실행" className="pointer-events-auto" onClick={redo} disabled={!canRedo} />
+          <PixelButton iconOnly icon="undo" aria-label="되돌리기" className="pointer-events-auto" onClick={undo} disabled={!canUndo} />
+          <PixelButton iconOnly icon="redo" aria-label="다시실행" className="pointer-events-auto" onClick={redo} disabled={!canRedo} />
+        </div>
       </div>
       </div>
     </>
