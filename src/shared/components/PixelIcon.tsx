@@ -144,6 +144,21 @@ const ICONS = {
     "...osssssso.",
     "....oooooo..",
   ],
+  // 다시실행: 되돌리기의 좌우 반전 (오른쪽을 가리키는 화살표)
+  redo: [
+    "........o...",
+    ".......owo..",
+    "..oooooowwo.",
+    ".owwwwwwwwwo",
+    "owwssssswwso",
+    "owwooooowso.",
+    "owwo...oso..",
+    "owwo....o...",
+    "owwooooo....",
+    "oswwwwwwo...",
+    ".osssssso...",
+    "..oooooo....",
+  ],
   // 봉투(편지): 빨간 밀랍 봉인이 찍힌 봉투 (우체통 속 봉투와 같은 모양)
   letter: [
     "oooooooooooo",
