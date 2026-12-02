@@ -535,7 +535,7 @@ body {
   --box-shade: var(--snow-shade);
   --box-drop: transparent;
   color: var(--muted);
-  cursor: not-allowed;
+  cursor: default;
 }
 
 /* primary는 꺼져 있어도 주요 행동으로 읽히게 옅은 빨강 (그림자 없음).
