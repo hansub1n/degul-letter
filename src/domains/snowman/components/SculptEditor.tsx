@@ -34,6 +34,7 @@ const MAX_UNDO = 40;
 export function SculptEditor({ initial, toCell, onChange, onDone, onCancel }: Props) {
   const sculptRef = useRef<Sculpt>(cloneSculpt(initial));
   const undoRef = useRef<Uint8Array[]>([]);
+  const redoRef = useRef<Uint8Array[]>([]);
   const strokeRef = useRef<{ pointerId: number; x: number; y: number; snapshot: Uint8Array; changed: boolean } | null>(
     null,
   );
@@ -41,6 +42,7 @@ export function SculptEditor({ initial, toCell, onChange, onDone, onCancel }: Pr
   const [tool, setTool] = useState<SculptTool>("carve");
   const [size, setSize] = useState<1 | 3>(1);
   const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   /** 처음 조각하는 사람에게 도구 미리보기 카드를 띄운다 (이 브라우저에서 한 번) */
   const [guideOpen, setGuideOpen] = useState(false);
   useEffect(() => {
@@ -81,19 +83,52 @@ export function SculptEditor({ initial, toCell, onChange, onDone, onCancel }: Pr
     if (!stroke || stroke.pointerId !== e.pointerId) return;
     strokeRef.current = null;
     if (!stroke.changed) return;
-    // 한 번 긋기 전 모습을 되돌리기 목록에 쌓는다
+    // 한 번 긋기 전 모습을 되돌리기 목록에 쌓는다. 새로 그으면 이후(다시실행) 갈래는 사라진다.
     undoRef.current.push(stroke.snapshot);
     if (undoRef.current.length > MAX_UNDO) undoRef.current.shift();
+    redoRef.current = [];
     setCanUndo(true);
+    setCanRedo(false);
   };
 
   const undo = () => {
     const previous = undoRef.current.pop();
     if (!previous) return;
+    redoRef.current.push(sculptRef.current.cells.slice());
+    if (redoRef.current.length > MAX_UNDO) redoRef.current.shift();
     sculptRef.current.cells.set(previous);
     setCanUndo(undoRef.current.length > 0);
+    setCanRedo(true);
     publish();
   };
+
+  const redo = () => {
+    const next = redoRef.current.pop();
+    if (!next) return;
+    undoRef.current.push(sculptRef.current.cells.slice());
+    if (undoRef.current.length > MAX_UNDO) undoRef.current.shift();
+    sculptRef.current.cells.set(next);
+    setCanUndo(true);
+    setCanRedo(redoRef.current.length > 0);
+    publish();
+  };
+
+  // 키보드: Ctrl/Cmd+Z 되돌리기, Ctrl+Shift+Z / Ctrl+Y 다시실행
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const active = TOOLS.find((t) => t.id === tool);
 
@@ -135,27 +170,38 @@ export function SculptEditor({ initial, toCell, onChange, onDone, onCancel }: Pr
         />
       </div>
 
-      <div style={{ bottom: "calc(var(--p) * 6 + env(safe-area-inset-bottom, 0px))" }} className="pointer-events-none absolute inset-x-[calc(var(--p)*4)] flex justify-center gap-[calc(var(--p)*4)]">
-        {TOOLS.map((t) => (
+      {/*
+        아래 도구 줄: 조각 도구 4개 묶음과 붓 크기·되돌리기·다시실행 묶음.
+        한 줄에 다 들어가면 한 줄로(375px 이상), 좁으면(320px 등) 묶음째 두 줄로 내려가 버튼이 화면 밖으로 잘리지 않는다
+      */}
+      <div
+        style={{ bottom: "calc(var(--p) * 6 + env(safe-area-inset-bottom, 0px))" }}
+        className="pointer-events-none absolute inset-x-[calc(var(--p)*4)] flex flex-wrap items-end justify-center gap-x-[calc(var(--p)*4)] gap-y-[calc(var(--p)*4)]"
+      >
+        <div className="flex gap-[calc(var(--p)*2)]">
+          {TOOLS.map((t) => (
+            <PixelButton
+              iconOnly
+              key={t.id}
+              icon={t.icon}
+              aria-label={t.label}
+              active={tool === t.id}
+              className="pointer-events-auto"
+              onClick={() => setTool(t.id)}
+            />
+          ))}
+        </div>
+        <div className="flex gap-[calc(var(--p)*2)]">
           <PixelButton
             iconOnly
-            key={t.id}
-            icon={t.icon}
-            aria-label={t.label}
-            active={tool === t.id}
+            icon={size === 1 ? "brushSmall" : "brushLarge"}
+            aria-label={size === 1 ? "붓 크기: 작게" : "붓 크기: 크게"}
             className="pointer-events-auto"
-            onClick={() => setTool(t.id)}
+            onClick={() => setSize(size === 1 ? 3 : 1)}
           />
-        ))}
-        <span aria-hidden className="w-[calc(var(--p)*2)]" />
-        <PixelButton
-          iconOnly
-          icon={size === 1 ? "brushSmall" : "brushLarge"}
-          aria-label={size === 1 ? "붓 크기: 작게" : "붓 크기: 크게"}
-          className="pointer-events-auto"
-          onClick={() => setSize(size === 1 ? 3 : 1)}
-        />
-        <PixelButton iconOnly icon="undo" aria-label="되돌리기" className="pointer-events-auto" onClick={undo} disabled={!canUndo} />
+          <PixelButton iconOnly icon="undo" aria-label="되돌리기" className="pointer-events-auto" onClick={undo} disabled={!canUndo} />
+          <PixelButton iconOnly icon="redo" aria-label="다시실행" className="pointer-events-auto" onClick={redo} disabled={!canRedo} />
+        </div>
       </div>
       </div>
     </>
